@@ -170,7 +170,12 @@ func (s *Server) serveSingleRequest(ctx context.Context, codec ServerCodec) {
 
 	h := newHandler(ctx, codec, s.idgen, &s.services, s.batchItemLimit, s.batchResponseLimit, s.tracerProvider)
 	h.allowSubscribe = false
-	defer h.close(io.EOF, nil)
+	defer func() {
+		// The calls run on goroutines and end with the request's context, so wait
+		// for them to write their responses before close cancels them.
+		h.callWG.Wait()
+		h.close(io.EOF, nil)
+	}()
 
 	reqs, batch, err := codec.readBatch()
 	if err != nil {
