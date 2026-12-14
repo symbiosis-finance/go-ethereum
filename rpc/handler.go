@@ -368,16 +368,12 @@ func (h *handler) handleNonBatchCall(cp *callProc, msg *jsonrpcMessage) {
 	}
 }
 
-// close cancels all requests except for inflightReq, cancels the context of
-// every running call and waits for the call goroutines to shut down.
-//
-// The calls are cancelled before the wait: a method that blocks until its
-// context ends would otherwise never return, and close, the connection's
-// dispatch loop and the server's ServeCodec would wait on it forever.
+// close cancels all requests except for inflightReq and waits for
+// call goroutines to shut down.
 func (h *handler) close(err error, inflightReq *requestOp) {
 	h.cancelAllRequests(err, inflightReq)
-	h.cancelRoot()
 	h.callWG.Wait()
+	h.cancelRoot()
 	h.cancelServerSubscriptions(err)
 }
 

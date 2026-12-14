@@ -58,6 +58,6 @@ This fork changes upstream go-ethereum so that symbiosis clients can read the JS
 
 ## rpc handler changes (RC-02)
 
-- Chain: none. Cipheract audit RC-02 (relayer.v2): a method that returns only when its context ends blocked `handler.close` once the peer disconnected.
-- Code: `rpc` `handler.close` cancels in-flight calls before waiting on them, and the connection is closed when a response write fails. `Server.serveSingleRequest` waits for an HTTP request's calls before closing its handler.
-- Commits: 20ee3d880 on v1.15.10; on v1.17.11, 93de5a399 (the port) and 95bf202ef (the HTTP wait).
+- Chain: none. Cipheract audit RC-02 (relayer.v2): a method that returns only when its context ends blocked `handler.close` once the peer disconnected, and a failed response write left the peer waiting.
+- Code: `rpc` `closingWriter` closes the connection when a response write fails. The close order is upstream's: v1.17.11 already cancels in-flight calls on disconnect in `clientConn.close` (upstream #35798), so the fork no longer reorders `handler.close`.
+- Commits: 20ee3d880 on v1.15.10; on v1.17.11, 93de5a399 (the port), with its `handler.close` reorder and the HTTP wait of 95bf202ef taken back out.

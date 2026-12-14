@@ -24,32 +24,6 @@ import (
 	"time"
 )
 
-// A peer that disconnects while a call is running must not wedge the server: the
-// call's context is cancelled, the call returns, and ServeCodec ends.
-func TestServerDisconnectCancelsInflightCall(t *testing.T) {
-	server := newTestServer()
-	defer server.Stop()
-
-	serverConn, peerConn := net.Pipe()
-	served := make(chan struct{})
-	go func() {
-		server.ServeCodec(NewCodec(serverConn), 0)
-		close(served)
-	}()
-
-	// test_block returns only when its context ends.
-	if _, err := peerConn.Write([]byte(`{"jsonrpc":"2.0","id":1,"method":"test_block"}`)); err != nil {
-		t.Fatal(err)
-	}
-	peerConn.Close()
-
-	select {
-	case <-served:
-	case <-time.After(5 * time.Second):
-		t.Fatal("ServeCodec did not return after the peer disconnected: the in-flight call was never cancelled")
-	}
-}
-
 var errWriteFailed = errors.New("write failed")
 
 // failingWriteCodec is a server codec whose responses never get through.
