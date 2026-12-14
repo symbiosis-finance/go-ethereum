@@ -395,6 +395,9 @@ func (w closingWriter) writeJSONBatch(ctx context.Context, msgs []*jsonrpcMessag
 // closeOnError closes the connection when err is a failed write, and returns err.
 func (w closingWriter) closeOnError(err error) error {
 	if err != nil {
+		// smell: close found through an interface assertion. Kept: newHandler keeps
+		// upstream's jsonWriter (AGENTS.md: minimal changes), and both callers pass a
+		// ServerCodec, which has close. Fix when upstream makes that conn a ServerCodec.
 		if c, ok := w.jsonWriter.(interface{ close() }); ok {
 			w.log.Debug("Closing RPC connection after a failed write", "err", err)
 			c.close()
