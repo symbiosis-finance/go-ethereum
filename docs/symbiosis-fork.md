@@ -5,7 +5,7 @@ This fork changes upstream go-ethereum so that symbiosis clients can read the JS
 ## Header Root optional
 
 - Chain: Tron. The commit says "remove block/root field for Tron network".
-- Code: `core/types` `Header.Root` moved to the first field, without the `stateRoot` tag or `gencodec:"required"`. `Header.UnmarshalJSON` (gen_header_json.go) no longer requires `stateRoot`, and reads Root from a `Root` key only. `Header.EncodeRLP` (gen_header_rlp.go) writes Root first. Both generated files are edited by hand.
+- Code: `core/types` `Header.Root` is tagged `stateRoot` without `gencodec:"required"`, and decodes through `lenientHash`: a missing, empty or `0x` value reads as the zero hash. The commit does not record what Tron sends. Its field order and RLP are upstream's, and both generated files come from their generators.
 - Commit: 9ecefac94.
 
 ## Hex quantities with leading zeros

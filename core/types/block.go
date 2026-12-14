@@ -66,10 +66,10 @@ func (n *BlockNonce) UnmarshalText(input []byte) error {
 
 // Header represents a block header in the Ethereum blockchain.
 type Header struct {
-	Root        common.Hash
 	ParentHash  common.Hash    `json:"parentHash"       gencodec:"required"`
 	UncleHash   common.Hash    `json:"sha3Uncles"       gencodec:"required"`
 	Coinbase    common.Address `json:"miner"`
+	Root        common.Hash    `json:"stateRoot"` // optional, for Tron (docs/symbiosis-fork.md)
 	TxHash      common.Hash    `json:"transactionsRoot" gencodec:"required"`
 	ReceiptHash common.Hash    `json:"receiptsRoot"     gencodec:"required"`
 	Bloom       Bloom          `json:"logsBloom"        gencodec:"required"`
@@ -117,9 +117,27 @@ type headerMarshaling struct {
 	Extra         hexutil.Bytes
 	BaseFee       *hexutil.Big
 	Hash          common.Hash `json:"hash"` // adds call to Hash() in MarshalJSON
+	Root          lenientHash
 	BlobGasUsed   *hexutil.Uint64
 	ExcessBlobGas *hexutil.Uint64
 	SlotNumber    *hexutil.Uint64
+}
+
+// lenientHash is a common.Hash that decodes an empty or "0x" JSON string as the zero hash.
+type lenientHash common.Hash
+
+// MarshalText implements encoding.TextMarshaler.
+func (h lenientHash) MarshalText() ([]byte, error) {
+	return common.Hash(h).MarshalText()
+}
+
+// UnmarshalJSON implements json.Unmarshaler.
+func (h *lenientHash) UnmarshalJSON(input []byte) error {
+	if s := string(input); s == `""` || s == `"0x"` {
+		*h = lenientHash{}
+		return nil
+	}
+	return (*common.Hash)(h).UnmarshalJSON(input)
 }
 
 // Hash returns the block hash of the header, which is simply the keccak256 hash of its
