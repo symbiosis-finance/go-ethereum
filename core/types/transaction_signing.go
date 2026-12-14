@@ -156,6 +156,24 @@ func Sender(signer Signer, tx *Transaction) (common.Address, error) {
 	return addr, nil
 }
 
+// From returns the sender that ethclient recorded from the server, else the
+// sender recovered from the signature. It returns the zero address when
+// neither is known: the chain id is 0, or recovery fails.
+func (tx *Transaction) From() common.Address {
+	if c := tx.from.Load(); c != nil {
+		return c.from
+	}
+	chainID := tx.ChainId()
+	if chainID.Sign() <= 0 {
+		return common.Address{}
+	}
+	from, err := Sender(LatestSignerForChainID(chainID), tx)
+	if err != nil {
+		return common.Address{}
+	}
+	return from
+}
+
 // Signer encapsulates transaction signature handling. The name of this type is slightly
 // misleading because Signers don't actually sign, they're just for validating and
 // processing of signatures.

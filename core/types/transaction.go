@@ -107,23 +107,6 @@ type TxData interface {
 	sigHash(*big.Int) common.Hash
 }
 
-func (tx *Transaction) From() common.Address {
-	if tx.from.Load() != nil {
-		return tx.from.Load().from
-	}
-
-	if tx.ChainId() == nil || tx.ChainId().Sign() <= 0 {
-		return common.Address{}
-	}
-	// Get the sender (from address)
-	from, err := Sender(LatestSignerForChainID(tx.ChainId()), tx)
-	if err != nil {
-		return common.Address{}
-	}
-
-	return from
-}
-
 // EncodeRLP implements rlp.Encoder
 func (tx *Transaction) EncodeRLP(w io.Writer) error {
 	if tx.Type() == LegacyTxType {

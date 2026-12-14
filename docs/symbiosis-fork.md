@@ -35,7 +35,7 @@ This fork changes upstream go-ethereum so that symbiosis clients can read the JS
 ## Transaction.From and the server's sender
 
 - Chain: not recorded.
-- Code: `core/types` `Transaction.From` returns the cached sender, which ethclient sets from the server's `from` field. Without one it recovers the sender with `LatestSignerForChainID`, and returns the zero address when the chain ID is nil or 0 or recovery fails.
+- Code: `core/types` `Transaction.From` returns the cached sender, which ethclient sets from the server's `from` field. Without one it recovers the sender with `LatestSignerForChainID`, and returns the zero address when the chain ID is 0 or recovery fails.
 - Commits: 2d7a210db, c774b42cf (fixed panics), 9154e24b2 (fixed a panic when the chain ID is 0).
 
 ## getBlock's empty uncle and tx list checks off
