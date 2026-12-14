@@ -39,8 +39,8 @@ func (c failingWriteCodec) writeJSONBatch(context.Context, []*jsonrpcMessage, bo
 	return errWriteFailed
 }
 
-// A failed response write closes the connection, so the peer sees it end instead
-// of waiting for a reply that cannot arrive.
+// TestServerClosesConnectionOnFailedWrite checks that a failed response write
+// closes the connection.
 func TestServerClosesConnectionOnFailedWrite(t *testing.T) {
 	server := newTestServer()
 	defer server.Stop()

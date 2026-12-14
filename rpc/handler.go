@@ -377,10 +377,8 @@ func (h *handler) close(err error, inflightReq *requestOp) {
 	h.cancelServerSubscriptions(err)
 }
 
-// closingWriter closes the connection when a write to it fails. A failed write
-// may have left a partial message on the stream, and a peer that stopped reading
-// never receives the response: closing ends the session on both sides instead of
-// leaving the peer waiting for a reply that cannot arrive.
+// closingWriter closes the connection when a write to it fails. The stream may
+// then hold a partial message, and the peer would wait for a reply that never arrives.
 type closingWriter struct {
 	jsonWriter
 	log log.Logger
