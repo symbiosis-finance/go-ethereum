@@ -19,7 +19,7 @@ func (h Header) MarshalJSON() ([]byte, error) {
 		ParentHash          common.Hash     `json:"parentHash"       gencodec:"required"`
 		UncleHash           common.Hash     `json:"sha3Uncles"       gencodec:"required"`
 		Coinbase            common.Address  `json:"miner"`
-		Root                common.Hash     `json:"stateRoot"        gencodec:"required"`
+		Root                common.Hash     `json:"stateRoot"`
 		TxHash              common.Hash     `json:"transactionsRoot" gencodec:"required"`
 		ReceiptHash         common.Hash     `json:"receiptsRoot"     gencodec:"required"`
 		Bloom               Bloom           `json:"logsBloom"        gencodec:"required"`
@@ -75,7 +75,7 @@ func (h *Header) UnmarshalJSON(input []byte) error {
 		ParentHash          *common.Hash    `json:"parentHash"       gencodec:"required"`
 		UncleHash           *common.Hash    `json:"sha3Uncles"       gencodec:"required"`
 		Coinbase            *common.Address `json:"miner"`
-		Root                *common.Hash    `json:"stateRoot"        gencodec:"required"`
+		Root                *common.Hash
 		TxHash              *common.Hash    `json:"transactionsRoot" gencodec:"required"`
 		ReceiptHash         *common.Hash    `json:"receiptsRoot"     gencodec:"required"`
 		Bloom               *Bloom          `json:"logsBloom"        gencodec:"required"`
@@ -100,6 +100,9 @@ func (h *Header) UnmarshalJSON(input []byte) error {
 	if err := json.Unmarshal(input, &dec); err != nil {
 		return err
 	}
+	if dec.Root != nil {
+		h.Root = *dec.Root
+	}
 	if dec.ParentHash == nil {
 		return errors.New("missing required field 'parentHash' for Header")
 	}
@@ -111,10 +114,6 @@ func (h *Header) UnmarshalJSON(input []byte) error {
 	if dec.Coinbase != nil {
 		h.Coinbase = *dec.Coinbase
 	}
-	if dec.Root == nil {
-		return errors.New("missing required field 'stateRoot' for Header")
-	}
-	h.Root = *dec.Root
 	if dec.TxHash == nil {
 		return errors.New("missing required field 'transactionsRoot' for Header")
 	}

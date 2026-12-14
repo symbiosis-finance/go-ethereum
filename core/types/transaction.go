@@ -26,7 +26,6 @@ import (
 	"time"
 
 	"github.com/ethereum/go-ethereum/common"
-	"github.com/ethereum/go-ethereum/crypto"
 	"github.com/ethereum/go-ethereum/rlp"
 	"github.com/holiman/uint256"
 )
@@ -106,6 +105,23 @@ type TxData interface {
 
 	// sigHash returns the hash of the transaction that is ought to be signed
 	sigHash(*big.Int) common.Hash
+}
+
+func (tx *Transaction) From() common.Address {
+	if tx.from.Load() != nil {
+		return tx.from.Load().from
+	}
+
+	if tx.ChainId() == nil || tx.ChainId().Sign() <= 0 {
+		return common.Address{}
+	}
+	// Get the sender (from address)
+	from, err := Sender(LatestSignerForChainID(tx.ChainId()), tx)
+	if err != nil {
+		return common.Address{}
+	}
+
+	return from
 }
 
 // EncodeRLP implements rlp.Encoder
@@ -256,7 +272,7 @@ func sanityCheckSignature(v *big.Int, r *big.Int, s *big.Int, maybeProtected boo
 		return ErrUnexpectedProtection
 	}
 
-	var plainV byte
+	/*var plainV byte
 	if isProtectedV(v) {
 		chainID := deriveChainId(v).Uint64()
 		plainV = byte(v.Uint64() - 35 - 2*chainID)
@@ -272,7 +288,7 @@ func sanityCheckSignature(v *big.Int, r *big.Int, s *big.Int, maybeProtected boo
 	}
 	if !crypto.ValidateSignatureValues(plainV, r, s, false) {
 		return ErrInvalidSig
-	}
+	}*/
 
 	return nil
 }
