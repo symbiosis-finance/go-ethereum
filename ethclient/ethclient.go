@@ -796,6 +796,7 @@ func toCallArg(msg ethereum.CallMsg) interface{} {
 		"to":   msg.To,
 	}
 	if len(msg.Data) > 0 {
+		// Tron needs call data in "data" (docs/symbiosis-fork.md).
 		arg["data"] = hexutil.Bytes(msg.Data)
 	}
 	if msg.Value != nil {

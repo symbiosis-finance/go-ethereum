@@ -47,7 +47,7 @@ This fork changes upstream go-ethereum so that symbiosis clients can read the JS
 ## Call data sent as "data"
 
 - Chain: Tron. It needs call data in `data`, not `input`.
-- Code: `ethclient` `toCallArg` sends `msg.Data` as `data` instead of `input`. This is the call object only; transaction objects are still read with `input` (`core/types` `txJSON`).
+- Code: `ethclient` and `ethclient/gethclient` `toCallArg` send `msg.Data` as `data` instead of `input`. This is the call object only; transaction objects are still read with `input` (`core/types` `txJSON`).
 - Commit: ddb6175e8.
 
 ## ethclient/simulated Backend.WSEndpoint
