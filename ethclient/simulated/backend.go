@@ -204,8 +204,8 @@ func (n *Backend) Client() Client {
 	return n.client
 }
 
-// WSEndpoint returns the URL of the node's WebSocket RPC as bound, so a
-// WSPort of 0 lets the kernel pick a free port and the caller learn it here.
+// WSEndpoint returns the URL of the node's WebSocket RPC endpoint as bound.
+// When node.Config.WSPort is 0, the URL carries the port the kernel chose.
 func (n *Backend) WSEndpoint() string {
 	return n.node.WSEndpoint()
 }
