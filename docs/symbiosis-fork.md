@@ -23,7 +23,7 @@ This fork changes upstream go-ethereum so that symbiosis clients can read the JS
 ## Signature value check off
 
 - Chain: L2s, none named. The commit says "l2 compatibility: remove v,r,s checks".
-- Code: `core/types` `sanityCheckSignature` keeps the protection check; its V, R and S value check is commented out.
+- Code: `core/types` `sanityCheckSignature` keeps the protection check; its V, R and S value check is removed.
 - Commit: 57d1e0639.
 
 ## Foreign tx types decoded
