@@ -44,11 +44,13 @@ var (
 	ErrSyntax        = &decError{"invalid hex string"}
 	ErrMissingPrefix = &decError{"hex string without 0x prefix"}
 	ErrOddLength     = &decError{"hex string of odd length"}
-	ErrEmptyNumber   = &decError{"hex string \"0x\""}
-	ErrLeadingZero   = &decError{"hex number with leading zero digits"}
-	ErrUint64Range   = &decError{"hex number > 64 bits"}
-	ErrUintRange     = &decError{fmt.Sprintf("hex number > %d bits", bits.UintSize)}
-	ErrBig256Range   = &decError{"hex number > 256 bits"}
+	// Deprecated: hexutil no longer returns it (docs/symbiosis-fork.md).
+	ErrEmptyNumber = &decError{"hex string \"0x\""}
+	// Deprecated: hexutil no longer returns it (docs/symbiosis-fork.md).
+	ErrLeadingZero = &decError{"hex number with leading zero digits"}
+	ErrUint64Range = &decError{"hex number > 64 bits"}
+	ErrUintRange   = &decError{fmt.Sprintf("hex number > %d bits", bits.UintSize)}
+	ErrBig256Range = &decError{"hex number > 256 bits"}
 )
 
 type decError struct{ msg string }
@@ -185,7 +187,7 @@ func EncodeBig(bigint *big.Int) string {
 	}
 }
 
-func has0xPrefix(input string) bool {
+func has0xPrefix[T string | []byte](input T) bool {
 	return len(input) >= 2 && input[0] == '0' && (input[1] == 'x' || input[1] == 'X')
 }
 
@@ -193,17 +195,24 @@ func checkNumber(input string) (raw string, err error) {
 	if len(input) == 0 {
 		return "", ErrEmptyString
 	}
+	return checkQuantity(input)
+}
+
+// checkQuantity returns the digits of a 0x-prefixed hex quantity without leading zeros, or "0" for zero.
+// It accepts "0x" and zero-padded digits, which some non-Ethereum chains send (docs/symbiosis-fork.md).
+// Errors when the 0x prefix is missing.
+func checkQuantity[T string | []byte](input T) (digits T, err error) {
 	if !has0xPrefix(input) {
-		return "", ErrMissingPrefix
+		return digits, ErrMissingPrefix
 	}
-	input = input[2:]
-	if len(input) == 0 {
-		return "", ErrEmptyNumber
+	digits = input[2:]
+	for len(digits) > 0 && digits[0] == '0' {
+		digits = digits[1:]
 	}
-	if len(input) > 1 && input[0] == '0' {
-		return "", ErrLeadingZero
+	if len(digits) == 0 {
+		return input[:1], nil
 	}
-	return input, nil
+	return digits, nil
 }
 
 const badNibble = ^uint64(0)

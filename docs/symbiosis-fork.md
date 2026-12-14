@@ -11,7 +11,7 @@ This fork changes upstream go-ethereum so that symbiosis clients can read the JS
 ## Hex quantities with leading zeros
 
 - Chain: not recorded. The commit says only "trim left zeros from input".
-- Code: `common/hexutil` `checkNumberText` (read by `Big` and `Uint64`) trims leading zeros instead of returning `ErrLeadingZero`, and reads `0x` as zero instead of returning `ErrEmptyNumber`.
+- Code: `common/hexutil` `checkQuantity` holds one rule for every hex quantity (`Big`, `Uint64`, `Uint`, `U256`, `DecodeBig`, `DecodeUint64`): leading zeros are trimmed instead of returning `ErrLeadingZero`, and `0x` reads as zero instead of returning `ErrEmptyNumber`. It applies to the node's own RPC server too (`rpc` `BlockNumber`).
 - Commit: c4bfdf0a0.
 
 ## V as a raw recovery id 0/1
