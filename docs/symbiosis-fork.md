@@ -17,7 +17,7 @@ This fork changes upstream go-ethereum so that symbiosis clients can read the JS
 ## V as a raw recovery id 0/1
 
 - Chain: zkSync. It sends V as the recovery id 0 or 1, not 27 or 28.
-- Code: `core/types` `recoverPlain` subtracts 27 from V only when V is above 1.
+- Code: `core/types` `recoveryID` (used by `recoverPlain`) subtracts 27 from V only when V is 27 or 28.
 - Commits: 49d0b3c89 and 53940420a (both superseded; 13128db4b removed the `crypto.ValidateSignatureValues` part of 53940420a), 2a61f1d00 (the code that remains).
 
 ## Signature value check off
