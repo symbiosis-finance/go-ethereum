@@ -29,7 +29,7 @@ This fork changes upstream go-ethereum so that symbiosis clients can read the JS
 ## Foreign tx types decoded
 
 - Chains: zkSync (chain ID 324), Arbitrum (42161), Arbitrum Nova (42170), Optimism (10). They send transaction types upstream does not know.
-- Code: `core/types` `Transaction.UnmarshalJSON` decodes an unknown type as a `LegacyTx` without its signature, instead of returning `ErrTxTypeNotSupported`.
+- Code: `core/types` `Transaction.UnmarshalJSON` decodes an unknown type as a `LegacyTx` with a zero signature, instead of returning `ErrTxTypeNotSupported`, so that `ChainId` and `From` do not panic. `ChainId` of such a tx is meaningless (upstream derives it from V = 0), not the chain ID the server sent. ethclient accepts such a tx as unsigned.
 - Commits: c13038d1e, 1c1b30f06, 031cb6f7c, 21d98f8a3, a4cb51744 (a chain ID list, then dropped by 5499b78b4); the merge ff7ce1c7e gave it the present shape.
 
 ## Transaction.From and the server's sender

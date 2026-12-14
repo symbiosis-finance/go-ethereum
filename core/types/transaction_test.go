@@ -806,3 +806,25 @@ func TestEffectiveGasTipIntCmp(t *testing.T) {
 		}
 	}
 }
+
+// TestForeignTypeJSONUnmarshalling checks that a tx of a type this package does
+// not know, such as zkSync's 0x71, decodes with a zero signature in place of the
+// server's, a zero From, and a ChainId derived from V = 0.
+func TestForeignTypeJSONUnmarshalling(t *testing.T) {
+	input := []byte(`{"type":"0x71","nonce":"0x1","gas":"0x5208","gasPrice":"0x1","value":"0x0","input":"0x","to":"0x0000000000000000000000000000000000000001","chainId":"0x144","v":"0x1","r":"0x1","s":"0x1"}`)
+	var tx Transaction
+	if err := tx.UnmarshalJSON(input); err != nil {
+		t.Fatal(err)
+	}
+	v, r, s := tx.RawSignatureValues()
+	if v == nil || r == nil || s == nil || v.Sign() != 0 || r.Sign() != 0 || s.Sign() != 0 {
+		t.Errorf("RawSignatureValues() = %v, %v, %v, want three non-nil zeros", v, r, s)
+	}
+	// The value is meaningless: upstream's deriveChainId(0), not the server's 0x144.
+	if id, want := tx.ChainId(), new(big.Int).SetUint64(9223372036854775790); id.Cmp(want) != 0 {
+		t.Errorf("ChainId() = %v, want %v", id, want)
+	}
+	if from := tx.From(); from != (common.Address{}) {
+		t.Errorf("From() = %v, want the zero address", from)
+	}
+}
