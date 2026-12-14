@@ -41,7 +41,7 @@ This fork changes upstream go-ethereum so that symbiosis clients can read the JS
 ## getBlock's empty uncle and tx list checks off
 
 - Chains: Tron (uncles), Telos (transactions). The commits record no more than the chain.
-- Code: `ethclient` `Client.getBlock` no longer errors when the header indicates uncles or transactions and the list is empty. Both checks are commented out.
+- Code: `ethclient` `Client.getBlock` checks only the header-says-empty direction; the reverse checks, an empty list under a header that indicates uncles or transactions, are gone.
 - Commits: 9ecefac94 (Tron), a41be47b9 (Telos).
 
 ## Call data sent as "data"
