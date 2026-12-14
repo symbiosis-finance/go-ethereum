@@ -19,16 +19,19 @@ package ethclient_test
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"math/big"
 	"reflect"
+	"strings"
 	"testing"
 	"time"
 
 	"github.com/ethereum/go-ethereum"
 	"github.com/ethereum/go-ethereum/accounts/abi"
 	"github.com/ethereum/go-ethereum/common"
+	"github.com/ethereum/go-ethereum/common/hexutil"
 	"github.com/ethereum/go-ethereum/consensus/beacon"
 	"github.com/ethereum/go-ethereum/consensus/ethash"
 	"github.com/ethereum/go-ethereum/core"
@@ -727,6 +730,78 @@ type blockReceiptsTestService struct {
 func (s *blockReceiptsTestService) GetBlockReceipts(ctx context.Context, block rpc.BlockNumberOrHash) ([]*types.Receipt, error) {
 	s.calls <- block
 	return []*types.Receipt{}, nil
+}
+
+// TestForeignTypeTransaction checks that a tx of a type core/types does not know,
+// such as zkSync's 0x71, comes back from TransactionByHash, TransactionInBlock and
+// BlockByHash with the server's "from" as its sender, or the zero address without one.
+func TestForeignTypeTransaction(t *testing.T) {
+	blockHash := common.HexToHash("0xb1")
+	for _, from := range []common.Address{common.HexToAddress("0xf1"), {}} {
+		service := newForeignTxService(blockHash, from)
+		srv := rpc.NewServer()
+		if err := srv.RegisterName("eth", service); err != nil {
+			t.Fatalf("failed to register service: %v", err)
+		}
+		client := rpc.DialInProc(srv)
+		ec := ethclient.NewClient(client)
+		ctx := context.Background()
+
+		byHash, _, err := ec.TransactionByHash(ctx, common.Hash{})
+		if err != nil {
+			t.Fatalf("TransactionByHash: %v", err)
+		}
+		inBlock, err := ec.TransactionInBlock(ctx, blockHash, 0)
+		if err != nil {
+			t.Fatalf("TransactionInBlock: %v", err)
+		}
+		block, err := ec.BlockByHash(ctx, blockHash)
+		if err != nil {
+			t.Fatalf("BlockByHash: %v", err)
+		}
+		for name, tx := range map[string]*types.Transaction{"TransactionByHash": byHash, "TransactionInBlock": inBlock, "BlockByHash": block.Transactions()[0]} {
+			if got := tx.From(); got != from {
+				t.Errorf("%s: From() = %v, want %v", name, got, from)
+			}
+		}
+		if from != (common.Address{}) {
+			sender, err := ec.TransactionSender(newCanceledContext(), byHash, blockHash, 0)
+			if err != nil || sender != from {
+				t.Errorf("TransactionSender = %v, %v, want %v from the cache", sender, err, from)
+			}
+		}
+		ec.Close()
+		srv.Stop()
+	}
+}
+
+// foreignTxService answers with a 0x71 tx in block blockHash.
+type foreignTxService struct {
+	tx, block json.RawMessage
+}
+
+// newForeignTxService builds the fixtures; a zero from leaves "from" out of the tx.
+func newForeignTxService(blockHash common.Hash, from common.Address) *foreignTxService {
+	sender := ""
+	if from != (common.Address{}) {
+		sender = fmt.Sprintf(`"from":"%v",`, from)
+	}
+	tx := fmt.Sprintf(`{%s"type":"0x71","nonce":"0x1","gas":"0x5208","gasPrice":"0x1","value":"0x0","input":"0x","to":"0x0000000000000000000000000000000000000001","chainId":"0x144","blockHash":"%v","blockNumber":"0x1","transactionIndex":"0x0"}`, sender, blockHash)
+	block := fmt.Sprintf(`{"hash":"%v","parentHash":"%v","sha3Uncles":"%v","miner":"%v","stateRoot":"%v","transactionsRoot":"%v","receiptsRoot":"%v","logsBloom":"0x%s","difficulty":"0x0","number":"0x1","gasLimit":"0x1000000","gasUsed":"0x5208","timestamp":"0x0","extraData":"0x","transactions":[%s],"uncles":[]}`,
+		blockHash, common.Hash{}, types.EmptyUncleHash, common.Address{}, common.Hash{}, common.HexToHash("0x01"), types.EmptyReceiptsHash, strings.Repeat("00", types.BloomByteLength), tx)
+	return &foreignTxService{tx: json.RawMessage(tx), block: json.RawMessage(block)}
+}
+
+func (s *foreignTxService) GetTransactionByHash(hash common.Hash) json.RawMessage {
+	return s.tx
+}
+
+func (s *foreignTxService) GetTransactionByBlockHashAndIndex(block common.Hash, index hexutil.Uint64) json.RawMessage {
+	return s.tx
+}
+
+func (s *foreignTxService) GetBlockByHash(hash common.Hash, fullTx bool) json.RawMessage {
+	return s.block
 }
 
 func newCanceledContext() context.Context {

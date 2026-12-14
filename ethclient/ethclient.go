@@ -166,18 +166,15 @@ func (ec *Client) getBlock(ctx context.Context, method string, args ...interface
 	}
 
 	// Quick-verify transaction and uncle lists. This mostly helps with debugging the server.
+	// The reverse checks are left out, because Tron headers indicate uncles that the block
+	// does not list, and Telos headers indicate transactions that it does not list
+	// (docs/symbiosis-fork.md).
 	if head.UncleHash == types.EmptyUncleHash && len(body.UncleHashes) > 0 {
 		return nil, errors.New("server returned non-empty uncle list but block header indicates no uncles")
 	}
-	//if head.UncleHash != types.EmptyUncleHash && len(body.UncleHashes) == 0 {
-	//	return nil, errors.New("server returned empty uncle list but block header indicates uncles")
-	//}
 	if head.TxHash == types.EmptyTxsHash && len(body.Transactions) > 0 {
 		return nil, errors.New("server returned non-empty transaction list but block header indicates no transactions")
 	}
-	//if head.TxHash != types.EmptyTxsHash && len(body.Transactions) == 0 {
-	//	return nil, errors.New("server returned empty transaction list but block header indicates transactions")
-	//}
 	emptyWithdrawals := head.WithdrawalsHash == nil || *head.WithdrawalsHash == types.EmptyWithdrawalsHash
 	if emptyWithdrawals && len(body.Withdrawals) > 0 {
 		return nil, errors.New("server returned non-empty withdrawal list but block header indicates no withdrawals")
@@ -799,6 +796,7 @@ func toCallArg(msg ethereum.CallMsg) interface{} {
 		"to":   msg.To,
 	}
 	if len(msg.Data) > 0 {
+		// Tron needs call data in "data" (docs/symbiosis-fork.md).
 		arg["data"] = hexutil.Bytes(msg.Data)
 	}
 	if msg.Value != nil {

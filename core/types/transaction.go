@@ -107,23 +107,6 @@ type TxData interface {
 	sigHash(*big.Int) common.Hash
 }
 
-func (tx *Transaction) From() common.Address {
-	if tx.from.Load() != nil {
-		return tx.from.Load().from
-	}
-
-	if tx.ChainId() == nil || tx.ChainId().Sign() <= 0 {
-		return common.Address{}
-	}
-	// Get the sender (from address)
-	from, err := Sender(LatestSignerForChainID(tx.ChainId()), tx)
-	if err != nil {
-		return common.Address{}
-	}
-
-	return from
-}
-
 // EncodeRLP implements rlp.Encoder
 func (tx *Transaction) EncodeRLP(w io.Writer) error {
 	if tx.Type() == LegacyTxType {
@@ -271,24 +254,6 @@ func sanityCheckSignature(v *big.Int, r *big.Int, s *big.Int, maybeProtected boo
 	if isProtectedV(v) && !maybeProtected {
 		return ErrUnexpectedProtection
 	}
-
-	/*var plainV byte
-	if isProtectedV(v) {
-		chainID := deriveChainId(v).Uint64()
-		plainV = byte(v.Uint64() - 35 - 2*chainID)
-	} else if maybeProtected {
-		// Only EIP-155 signatures can be optionally protected. Since
-		// we determined this v value is not protected, it must be a
-		// raw 27 or 28.
-		plainV = byte(v.Uint64() - 27)
-	} else {
-		// If the signature is not optionally protected, we assume it
-		// must already be equal to the recovery id.
-		plainV = byte(v.Uint64())
-	}
-	if !crypto.ValidateSignatureValues(plainV, r, s, false) {
-		return ErrInvalidSig
-	}*/
 
 	return nil
 }

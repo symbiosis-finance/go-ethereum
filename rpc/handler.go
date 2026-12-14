@@ -368,23 +368,17 @@ func (h *handler) handleNonBatchCall(cp *callProc, msg *jsonrpcMessage) {
 	}
 }
 
-// close cancels all requests except for inflightReq, cancels the context of
-// every running call and waits for the call goroutines to shut down.
-//
-// The calls are cancelled before the wait: a method that blocks until its
-// context ends would otherwise never return, and close, the connection's
-// dispatch loop and the server's ServeCodec would wait on it forever.
+// close cancels all requests except for inflightReq and waits for
+// call goroutines to shut down.
 func (h *handler) close(err error, inflightReq *requestOp) {
 	h.cancelAllRequests(err, inflightReq)
-	h.cancelRoot()
 	h.callWG.Wait()
+	h.cancelRoot()
 	h.cancelServerSubscriptions(err)
 }
 
-// closingWriter closes the connection when a write to it fails. A failed write
-// may have left a partial message on the stream, and a peer that stopped reading
-// never receives the response: closing ends the session on both sides instead of
-// leaving the peer waiting for a reply that cannot arrive.
+// closingWriter closes the connection when a write to it fails. The stream may
+// then hold a partial message, and the peer would wait for a reply that never arrives.
 type closingWriter struct {
 	jsonWriter
 	log log.Logger
@@ -401,6 +395,9 @@ func (w closingWriter) writeJSONBatch(ctx context.Context, msgs []*jsonrpcMessag
 // closeOnError closes the connection when err is a failed write, and returns err.
 func (w closingWriter) closeOnError(err error) error {
 	if err != nil {
+		// smell: close found through an interface assertion. Kept: newHandler keeps
+		// upstream's jsonWriter (AGENTS.md: minimal changes), and both callers pass a
+		// ServerCodec, which has close. Fix when upstream makes that conn a ServerCodec.
 		if c, ok := w.jsonWriter.(interface{ close() }); ok {
 			w.log.Debug("Closing RPC connection after a failed write", "err", err)
 			c.close()

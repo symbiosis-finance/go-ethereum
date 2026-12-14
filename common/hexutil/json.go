@@ -17,7 +17,6 @@
 package hexutil
 
 import (
-	"bytes"
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
@@ -246,7 +245,7 @@ func (b U256) MarshalText() ([]byte, error) {
 // UnmarshalJSON implements json.Unmarshaler.
 func (b *U256) UnmarshalJSON(input []byte) error {
 	// The uint256.Int.UnmarshalJSON method accepts "dec", "0xhex"; we must be
-	// more strict, hence we check string and invoke SetFromHex directly.
+	// more strict, hence we check string and decode hex only.
 	if !isString(input) {
 		return errNonString(u256T)
 	}
@@ -256,7 +255,7 @@ func (b *U256) UnmarshalJSON(input []byte) error {
 		(*uint256.Int)(b).Clear()
 		return nil
 	}
-	err := (*uint256.Int)(b).SetFromHex(string(input[1 : len(input)-1]))
+	err := b.setQuantity(string(input[1 : len(input)-1]))
 	if err != nil {
 		return &json.UnmarshalTypeError{Value: err.Error(), Type: u256T}
 	}
@@ -266,8 +265,17 @@ func (b *U256) UnmarshalJSON(input []byte) error {
 // UnmarshalText implements encoding.TextUnmarshaler
 func (b *U256) UnmarshalText(input []byte) error {
 	// The uint256.Int.UnmarshalText method accepts "dec", "0xhex"; we must be
-	// more strict, hence we check string and invoke SetFromHex directly.
-	return (*uint256.Int)(b).SetFromHex(string(input))
+	// more strict, hence we decode hex only.
+	return b.setQuantity(string(input))
+}
+
+// setQuantity sets b from a hex quantity under checkQuantity's rule.
+func (b *U256) setQuantity(input string) error {
+	digits, err := checkNumber(input)
+	if err != nil {
+		return err
+	}
+	return (*uint256.Int)(b).SetFromHex("0x" + digits)
 }
 
 // String returns the hex encoding of b.
@@ -401,14 +409,7 @@ func checkNumberText(input []byte) (raw []byte, err error) {
 	if len(input) == 0 {
 		return nil, nil // empty strings are allowed
 	}
-	if !bytesHave0xPrefix(input) {
-		return nil, ErrMissingPrefix
-	}
-	trimInput := bytes.TrimLeft(input[2:], "0")
-	if len(trimInput) == 0 {
-		return nil, nil
-	}
-	return trimInput, nil
+	return checkQuantity(input)
 }
 
 func wrapTypeError(err error, typ reflect.Type) error {

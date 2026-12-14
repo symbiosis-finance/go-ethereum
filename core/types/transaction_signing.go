@@ -156,6 +156,24 @@ func Sender(signer Signer, tx *Transaction) (common.Address, error) {
 	return addr, nil
 }
 
+// From returns the sender that ethclient recorded from the server, else the
+// sender recovered from the signature. It returns the zero address when
+// neither is known: the chain id is 0, or recovery fails.
+func (tx *Transaction) From() common.Address {
+	if c := tx.from.Load(); c != nil {
+		return c.from
+	}
+	chainID := tx.ChainId()
+	if chainID.Sign() <= 0 {
+		return common.Address{}
+	}
+	from, err := Sender(LatestSignerForChainID(chainID), tx)
+	if err != nil {
+		return common.Address{}
+	}
+	return from
+}
+
 // Signer encapsulates transaction signature handling. The name of this type is slightly
 // misleading because Signers don't actually sign, they're just for validating and
 // processing of signatures.
@@ -476,14 +494,21 @@ func decodeSignature(sig []byte) (r, s, v *big.Int, err error) {
 	return r, s, v, nil
 }
 
+// recoveryID returns the recovery id of a Homestead V of 27 or 28, and v itself
+// otherwise, as zkSync sends V as a raw recovery id of 0 or 1
+// (docs/symbiosis-fork.md).
+func recoveryID(v byte) byte {
+	if v == 27 || v == 28 {
+		return v - 27
+	}
+	return v
+}
+
 func recoverPlain(sighash common.Hash, R, S, Vb *big.Int, homestead bool) (common.Address, error) {
 	if Vb.BitLen() > 8 {
 		return common.Address{}, ErrInvalidSig
 	}
-	V := byte(Vb.Uint64())
-	if V > 1 {
-		V = V - 27
-	}
+	V := recoveryID(byte(Vb.Uint64()))
 	if !crypto.ValidateSignatureValues(V, R, S, homestead) {
 		return common.Address{}, ErrInvalidSig
 	}

@@ -233,6 +233,8 @@ func (tx *Transaction) UnmarshalJSON(input []byte) error {
 					return err
 				}
 			}
+		} else {
+			itx.V, itx.R, itx.S = new(big.Int), new(big.Int), new(big.Int)
 		}
 
 	case AccessListTxType:
